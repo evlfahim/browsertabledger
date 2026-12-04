@@ -1,6 +1,20 @@
 # BrowserTabLedger
 
-Local-first ledger that records every open tab with provenance (URL, title, timestamp, source) and links it to tasks and notes, with one-click export to Markdown/JSON/CSV. No accounts, no network calls — all data lives in a local JSON file.
+**A local-first ledger that records every open tab with provenance — URL, title, timestamp, source — and links it to tasks and notes, with one-click export to Markdown/JSON/CSV.**
+
+![Desktop dashboard](docs/screenshots/desktop.png)
+
+![Mobile dashboard](docs/screenshots/mobile.png)
+
+## Why it's better than the alternatives
+
+| Tool | What it does | What it lacks |
+| --- | --- | --- |
+| TabFS | Mounts tabs as a filesystem | No task/note linkage, no export |
+| tabwrangler | Closes unused tabs | No provenance tracking, no work linkage |
+| Tangram | Pinned-tab browser | No ledger/provenance model |
+| WindowTabs | Desktop window grouping | Not web-tab provenance |
+| **BrowserTabLedger** | Provenance-first ledger with task/note linkage and one-click export | — |
 
 ## Features
 
@@ -10,21 +24,12 @@ Local-first ledger that records every open tab with provenance (URL, title, time
 - **Note linkage** — attach tabs to notes; view notes alongside their tabs
 - **One-click export** — Markdown, JSON, or CSV (filterable by task/tag/url/title/source/session/date)
 - **Search & filter** — by URL, title, tag, task, note, source, session, date range
-- **Local-first** — plain JSON file storage (`ledger.json` by default)
+- **Local-first** — plain JSON file storage (`ledger.json` by default); no accounts, no network calls
 - **Plugin-ready** — core logic is a framework-agnostic TypeScript package; a browser extension can wrap it
 
-## Layout
+## Install & run
 
-- `src/core/` — framework-agnostic ledger package (types, capture/link/export, storage)
-- `src/cli/` — CLI entry point (`btl`)
-- `src/web/` — local web dashboard server + single-page UI
-- `test/` — vitest tests
-
-## Requirements
-
-- Node.js >= 20
-
-## Install & build
+Requires Node.js >= 20.
 
 ```sh
 npm install
@@ -33,13 +38,12 @@ npm test             # run vitest
 npm run typecheck    # typecheck without emitting
 ```
 
-## CLI usage
+### CLI
 
 The CLI is exposed as `btl` after build (or via `npm run cli -- <args>` during development).
 
 ```sh
 # Add a tab (provenance: opened-at, source, session, favicon)
-# --favicon <url> stores the tab's favicon URL (optional)
 btl add-tab --url https://example.com --title "Example" --favicon https://example.com/favicon.ico --source cli --session work --opened-at 2026-12-05T03:00:00Z --tags docs,web
 
 # List / search / filter
@@ -68,7 +72,7 @@ Global option: `--db <path>` (default `$BTL_DB` or `./ledger.json`).
 
 CSV export notes: tags are joined with `;` (semicolon) inside the `tags` column (e.g. `docs;work`). Fields containing commas, quotes or newlines are quoted per RFC 4180.
 
-## Web dashboard
+### Web dashboard
 
 ```sh
 npm run web          # tsx src/web/server.ts
@@ -85,24 +89,29 @@ The dashboard provides tabs/tasks/notes views, search/filter, link/unlink dropdo
 - `POST /api/tabs/:id/link` — link/unlink (`{ taskId?, noteId? }`)
 - `GET /api/tasks` — tasks with linked tabs and progress
 - `POST /api/tasks` — create a task (`{ title }`)
-- `PATCH /api/tasks/:id` — update a task (`{ title?, status? }`)
+- `PATCH /api/tasks/:id` — update a task (`{ title?, status? }`; status must be `open` or `done`)
 - `GET /api/notes` — notes with linked tabs
 - `POST /api/notes` — create a note (`{ title, body? }`)
 - `PATCH /api/notes/:id` — update a note (`{ title?, body? }`)
 - `DELETE /api/notes/:id` — delete a note (unlinks its tabs)
 - `GET /api/export?format=markdown|json|csv&exportedAt=&<filters>` — download export
 
-## Plugin-wrapping guide (browser extension)
+## Tests
+
+```sh
+npm test             # full vitest suite
+npm run typecheck    # tsc --noEmit
+```
+
+## Becoming a plugin (browser extension)
 
 The core package is framework-agnostic and has no DOM or Node-specific dependencies beyond the storage layer. To wrap it in a browser extension:
 
 1. **Import the core** — `import { Ledger, JsonFileStore, exportLedger } from 'browser-tab-ledger'` (or from `src/core/index.ts` during development).
-2. **Provide a storage adapter** — implement the storage interface (`load()` / `save(data)`) backed by `chrome.storage.local` instead of the JSON file. The core talks to storage through a small interface, so swapping it is a few lines.
+2. **Provide a storage adapter** — implement the storage interface (`load()` / `save(data)`) backed by `chrome.storage.local` instead of the JSON file.
 3. **Feed entries from `chrome.tabs`** — on tab activation/creation, call `ledger.addTab({ url, title, favicon, source: 'extension', session: <windowId or tabId>, openedAt: new Date().toISOString() })`.
 4. **Export on demand** — call `exportLedger(ledger, 'markdown' | 'json' | 'csv')` and hand the string to a download or clipboard.
 5. **Keep the UI thin** — the extension popup can render the same views (tabs/tasks/notes) by calling the same core methods; no separate backend needed.
-
-Example sketch:
 
 ```ts
 import { Ledger } from 'browser-tab-ledger';
