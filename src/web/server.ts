@@ -127,7 +127,7 @@ export function createApp(dbPath: string = DEFAULT_DB) {
       if (path === '/api/export' && method === 'GET') {
         const format = (url.searchParams.get('format') ?? 'markdown') as 'markdown' | 'json' | 'csv';
         if (!['markdown', 'json', 'csv'].includes(format)) return sendJSON(res, 400, { error: 'bad format' });
-        const out = exportLedger(ledger, format, parseQuery(url));
+        const out = exportLedger(ledger, format, parseQuery(url), { exportedAt: url.searchParams.get('exportedAt') ?? undefined });
         const type = format === 'json' ? 'application/json; charset=utf-8' : format === 'csv' ? 'text/csv; charset=utf-8' : 'text/markdown; charset=utf-8';
         res.writeHead(200, { 'content-type': type, 'content-disposition': `attachment; filename="ledger.${format === 'markdown' ? 'md' : format}"` });
         return res.end(out);

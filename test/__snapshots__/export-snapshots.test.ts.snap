@@ -1,0 +1,106 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`CLI export snapshot > export markdown with --exported-at 1`] = `
+"# BrowserTabLedger
+
+Exported: 2026-06-01T00:00:00.000Z
+
+## Example
+
+- URL: https://example.com
+- Opened: 2026-01-01T00:00:00.000Z
+- Source: cli
+"
+`;
+
+exports[`export snapshots > csv snapshot 1`] = `
+"id,title,url,openedAt,source,session,tags,taskId,noteId
+00000000-0000-4000-8000-000000000004,Plain,https://example.com/b,2026-01-02T00:00:00.000Z,web,,,,
+00000000-0000-4000-8000-000000000003,"Example, A",https://example.com/a,2026-01-01T00:00:00.000Z,cli,s1,x;y,00000000-0000-4000-8000-000000000001,00000000-0000-4000-8000-000000000002
+"
+`;
+
+exports[`export snapshots > empty ledger markdown snapshot 1`] = `
+"# BrowserTabLedger
+
+Exported: 2026-06-01T00:00:00.000Z
+
+_No tabs found._
+"
+`;
+
+exports[`export snapshots > json snapshot 1`] = `
+"{
+  "exportedAt": "2026-06-01T00:00:00.000Z",
+  "tabs": [
+    {
+      "id": "00000000-0000-4000-8000-000000000004",
+      "url": "https://example.com/b",
+      "title": "Plain",
+      "openedAt": "2026-01-02T00:00:00.000Z",
+      "source": "web",
+      "tags": [],
+      "createdAt": "2026-06-01T00:00:00.000Z",
+      "updatedAt": "2026-06-01T00:00:00.000Z"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000003",
+      "url": "https://example.com/a",
+      "title": "Example, A",
+      "openedAt": "2026-01-01T00:00:00.000Z",
+      "source": "cli",
+      "session": "s1",
+      "tags": [
+        "x",
+        "y"
+      ],
+      "taskId": "00000000-0000-4000-8000-000000000001",
+      "noteId": "00000000-0000-4000-8000-000000000002",
+      "createdAt": "2026-06-01T00:00:00.000Z",
+      "updatedAt": "2026-06-01T00:00:00.000Z"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "title": "Research",
+      "status": "open",
+      "createdAt": "2026-06-01T00:00:00.000Z",
+      "updatedAt": "2026-06-01T00:00:00.000Z"
+    }
+  ],
+  "notes": [
+    {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "title": "Ideas",
+      "body": "body text",
+      "createdAt": "2026-06-01T00:00:00.000Z",
+      "updatedAt": "2026-06-01T00:00:00.000Z"
+    }
+  ]
+}
+"
+`;
+
+exports[`export snapshots > markdown snapshot 1`] = `
+"# BrowserTabLedger
+
+Exported: 2026-06-01T00:00:00.000Z
+
+## Plain
+
+- URL: https://example.com/b
+- Opened: 2026-01-02T00:00:00.000Z
+- Source: web
+
+## Example, A
+
+- URL: https://example.com/a
+- Opened: 2026-01-01T00:00:00.000Z
+- Source: cli
+- Session: s1
+- Tags: x, y
+- Task: 00000000-0000-4000-8000-000000000001
+- Note: 00000000-0000-4000-8000-000000000002
+"
+`;

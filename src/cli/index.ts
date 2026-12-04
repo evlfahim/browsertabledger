@@ -13,7 +13,7 @@ Commands:
   link <tabId> --task <taskId> | --note <noteId> | --unlink-task | --unlink-note
   task add --title <title>
   note add --title <title> [--body <body>]
-  export --format markdown|json|csv [--out <file>] [--url q] [--tag t] [--task <id>] [--note <id>]
+  export --format markdown|json|csv [--out <file>] [--exported-at iso] [--url q] [--tag t] [--task <id>] [--note <id>]
 
 Options: --db <path> (default $BTL_DB or ./ledger.json)
 `);
@@ -58,7 +58,7 @@ async function main() {
       url: { type: 'string' }, title: { type: 'string' }, tags: { type: 'string' },
       source: { type: 'string' }, session: { type: 'string' }, task: { type: 'string' }, 'opened-at': { type: 'string' },
       note: { type: 'string' }, body: { type: 'string' }, format: { type: 'string' },
-      out: { type: 'string' }, search: { type: 'string' }, from: { type: 'string' },
+      out: { type: 'string' }, 'exported-at': { type: 'string' }, search: { type: 'string' }, from: { type: 'string' },
       to: { type: 'string' }, tag: { type: 'string' }, unlinkTask: { type: 'boolean', short: 'u' },
       unlinkNote: { type: 'boolean' },
     },
@@ -123,7 +123,7 @@ async function main() {
     case 'export': {
       const format = (values.format ?? 'markdown') as 'markdown' | 'json' | 'csv';
       if (!['markdown', 'json', 'csv'].includes(format)) { console.error('--format must be markdown|json|csv'); process.exit(2); }
-      const out = exportLedger(ledger, format, parseQuery(values));
+      const out = exportLedger(ledger, format, parseQuery(values), { exportedAt: values['exported-at'] });
       if (values.out) {
         const { writeFile } = await import('node:fs/promises');
         await writeFile(values.out, out, 'utf8');

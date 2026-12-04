@@ -1,9 +1,15 @@
 import type { Ledger } from './ledger.js';
 import type { TabQuery } from './types.js';
 
-export function toMarkdown(ledger: Ledger, query: TabQuery = {}): string {
+export interface ExportOptions {
+  /** Fixed timestamp used in the markdown header (defaults to now). */
+  exportedAt?: string;
+}
+
+export function toMarkdown(ledger: Ledger, query: TabQuery = {}, options: ExportOptions = {}): string {
   const tabs = ledger.listTabs(query);
-  const lines: string[] = ['# BrowserTabLedger', '', `Exported: ${new Date().toISOString()}`, ''];
+  const exportedAt = options.exportedAt ?? new Date().toISOString();
+  const lines: string[] = ['# BrowserTabLedger', '', `Exported: ${exportedAt}`, ''];
   if (tabs.length === 0) {
     lines.push('_No tabs found._');
     return lines.join('\n') + '\n';
@@ -23,8 +29,9 @@ export function toMarkdown(ledger: Ledger, query: TabQuery = {}): string {
   return lines.join('\n');
 }
 
-export function toJSON(ledger: Ledger, query: TabQuery = {}): string {
-  return JSON.stringify({ tabs: ledger.listTabs(query), tasks: ledger.listTasks(), notes: ledger.listNotes() }, null, 2) + '\n';
+export function toJSON(ledger: Ledger, query: TabQuery = {}, options: ExportOptions = {}): string {
+  const exportedAt = options.exportedAt ?? new Date().toISOString();
+  return JSON.stringify({ exportedAt, tabs: ledger.listTabs(query), tasks: ledger.listTasks(), notes: ledger.listNotes() }, null, 2) + '\n';
 }
 
 function csvEscape(value: string): string {
@@ -32,7 +39,7 @@ function csvEscape(value: string): string {
   return value;
 }
 
-export function toCSV(ledger: Ledger, query: TabQuery = {}): string {
+export function toCSV(ledger: Ledger, query: TabQuery = {}, options: ExportOptions = {}): string {
   const tabs = ledger.listTabs(query);
   const header = ['id', 'title', 'url', 'openedAt', 'source', 'session', 'tags', 'taskId', 'noteId'];
   const rows = tabs.map(t => [t.id, t.title, t.url, t.openedAt, t.source, t.session ?? '', t.tags.join(';'), t.taskId ?? '', t.noteId ?? '']);
@@ -43,10 +50,10 @@ export function toCSV(ledger: Ledger, query: TabQuery = {}): string {
 
 export type ExportFormat = 'markdown' | 'json' | 'csv';
 
-export function exportLedger(ledger: Ledger, format: ExportFormat, query: TabQuery = {}): string {
+export function exportLedger(ledger: Ledger, format: ExportFormat, query: TabQuery = {}, options: ExportOptions = {}): string {
   switch (format) {
-    case 'markdown': return toMarkdown(ledger, query);
-    case 'json': return toJSON(ledger, query);
-    case 'csv': return toCSV(ledger, query);
+    case 'markdown': return toMarkdown(ledger, query, options);
+    case 'json': return toJSON(ledger, query, options);
+    case 'csv': return toCSV(ledger, query, options);
   }
 }
