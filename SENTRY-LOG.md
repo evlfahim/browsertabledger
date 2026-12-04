@@ -1,0 +1,1 @@
+- 2026-12-05 02:57 Step 1 done: Scaffolded BrowserTabLedger: npm package (type: module, bin btl), TypeScript (NodeNext, strict, declarations), vitest, tsx; src/core, src/cli, src/web layout with placeholder entry points; scaffold test passes; build and tests green; README added; committed.
