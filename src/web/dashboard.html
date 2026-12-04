@@ -57,6 +57,9 @@
         <input id="new-url" placeholder="https://…" style="flex:1">
         <input id="new-title" placeholder="Title" style="flex:1">
         <input id="new-tags" placeholder="tags,comma" style="width:140px">
+        <input id="new-source" placeholder="source" style="width:100px">
+        <input id="new-session" placeholder="session" style="width:100px">
+        <input id="new-opened-at" placeholder="opened-at (ISO, optional)" style="width:170px">
         <button class="btn" id="add-tab">Add tab</button>
       </div>
     </div>
@@ -164,8 +167,12 @@ $('#filter-source').addEventListener('change', loadTabs);
 $('#add-tab').addEventListener('click', async () => {
   const url = $('#new-url').value.trim(), title = $('#new-title').value.trim();
   if (!url || !title) return alert('url and title required');
-  await api('/api/tabs', { method: 'POST', headers: {'content-type':'application/json'}, body: JSON.stringify({ url, title, tags: $('#new-tags').value }) });
-  $('#new-url').value = $('#new-title').value = $('#new-tags').value = '';
+  const body = { url, title, tags: $('#new-tags').value };
+  const src = $('#new-source').value.trim(); if (src) body.source = src;
+  const sess = $('#new-session').value.trim(); if (sess) body.session = sess;
+  const oa = $('#new-opened-at').value.trim(); if (oa) body.openedAt = oa;
+  await api('/api/tabs', { method: 'POST', headers: {'content-type':'application/json'}, body: JSON.stringify(body) });
+  $('#new-url').value = $('#new-title').value = $('#new-tags').value = $('#new-source').value = $('#new-session').value = $('#new-opened-at').value = '';
   loadTabs();
 });
 $('#add-task').addEventListener('click', async () => {

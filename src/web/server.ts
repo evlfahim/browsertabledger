@@ -67,7 +67,7 @@ export function createApp(dbPath: string = DEFAULT_DB) {
         const body = await readBody(req);
         const tab = ledger.addTab({
           url: body.url, title: body.title, favicon: body.favicon,
-          source: body.source, session: body.session,
+          source: body.source, session: body.session, openedAt: body.openedAt,
           tags: Array.isArray(body.tags) ? body.tags : (body.tags ? String(body.tags).split(',').map(s => s.trim()).filter(Boolean) : undefined),
           taskId: body.taskId || undefined, noteId: body.noteId || undefined,
         });

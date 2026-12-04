@@ -8,7 +8,7 @@ function usage(): never {
   console.error(`Usage: btl <command> [options]
 
 Commands:
-  add-tab --url <url> --title <title> [--tags a,b] [--source s] [--session s] [--task <id>] [--note <id>]
+  add-tab --url <url> --title <title> [--tags a,b] [--source s] [--session s] [--opened-at iso] [--task <id>] [--note <id>]
   list [--url q] [--title q] [--tag t] [--task <id>] [--note <id>] [--source s] [--session s] [--from iso] [--to iso] [--search q]
   link <tabId> --task <taskId> | --note <noteId> | --unlink-task | --unlink-note
   task add --title <title>
@@ -56,7 +56,7 @@ async function main() {
     allowPositionals: true,
     options: {
       url: { type: 'string' }, title: { type: 'string' }, tags: { type: 'string' },
-      source: { type: 'string' }, session: { type: 'string' }, task: { type: 'string' },
+      source: { type: 'string' }, session: { type: 'string' }, task: { type: 'string' }, 'opened-at': { type: 'string' },
       note: { type: 'string' }, body: { type: 'string' }, format: { type: 'string' },
       out: { type: 'string' }, search: { type: 'string' }, from: { type: 'string' },
       to: { type: 'string' }, tag: { type: 'string' }, unlinkTask: { type: 'boolean', short: 'u' },
@@ -71,6 +71,7 @@ async function main() {
         url: values.url, title: values.title,
         tags: values.tags ? values.tags.split(',').map(s => s.trim()).filter(Boolean) : undefined,
         source: values.source, session: values.session,
+        openedAt: values['opened-at'],
         taskId: values.task, noteId: values.note,
       });
       await store.save(ledger);
