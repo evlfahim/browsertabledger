@@ -46,6 +46,21 @@ describe('CLI', () => {
     expect(list.stdout).toContain('A');
   });
 
+  it('note add, list, delete', async () => {
+    const out = await cli('note', 'add', '--title', 'MyNote', '--body', 'hello');
+    const note = JSON.parse(out.stdout);
+    expect(note.title).toBe('MyNote');
+    expect(note.body).toBe('hello');
+
+    const list = await cli('note', 'list');
+    expect(list.stdout).toContain('MyNote');
+
+    const del = await cli('note', 'delete', note.id.slice(0, 8));
+    expect(del.stdout).toContain('deleted');
+    const list2 = await cli('note', 'list');
+    expect(list2.stdout).toContain('(no notes)');
+  });
+
   it('export json/csv/markdown', async () => {
     await cli('add-tab', '--url', 'https://a.example', '--title', 'A', '--tags', 'x');
     const json = await cli('export', '--format', 'json');

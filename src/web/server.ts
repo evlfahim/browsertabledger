@@ -117,6 +117,11 @@ export function createApp(dbPath: string = DEFAULT_DB) {
         return sendJSON(res, 201, note);
       }
       const noteMatch = path.match(/^\/api\/notes\/([^/]+)$/);
+      if (noteMatch && method === 'DELETE') {
+        if (!ledger.deleteNote(noteMatch[1])) return sendJSON(res, 404, { error: 'unknown noteId' });
+        await store.save(ledger);
+        return sendJSON(res, 200, { deleted: true });
+      }
       if (noteMatch && method === 'PATCH') {
         const body = await readBody(req);
         const note = ledger.updateNote(noteMatch[1], { title: body.title, body: body.body });

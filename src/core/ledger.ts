@@ -176,6 +176,16 @@ export class Ledger {
     return { ...n };
   }
 
+  deleteNote(id: string): boolean {
+    const n = this.notes.get(id);
+    if (!n) return false;
+    this.notes.delete(id);
+    for (const t of this.tabs.values()) {
+      if (t.noteId === id) { t.noteId = undefined; t.updatedAt = new Date().toISOString(); }
+    }
+    return true;
+  }
+
   notesWithTabs(): Array<Note & { tabs: TabEntry[] }> {
     return this.listNotes().map(note => ({ ...note, tabs: this.listTabs({ noteId: note.id }) }));
   }

@@ -14,6 +14,8 @@ Commands:
   task add --title <title>
   task list [--status open|done|all]
   note add --title <title> [--body <body>]
+  note list
+  note delete <id>
   export --format markdown|json|csv [--out <file>] [--exported-at iso] [--url q] [--tag t] [--task <id>] [--note <id>]
 
 Options: --db <path> (default $BTL_DB or ./ledger.json)
@@ -122,6 +124,25 @@ async function main() {
       return;
     }
     case 'note': {
+      if (positionals[0] === 'list') {
+        const notes = ledger.notesWithTabs();
+        for (const n of notes) {
+          console.log(`${n.id.slice(0,8)}  ${n.title}  (${n.tabs.length} tab${n.tabs.length === 1 ? '' : 's'})`);
+          for (const tab of n.tabs) console.log(`      - ${tab.title} <${tab.url}>`);
+        }
+        if (notes.length === 0) console.log('(no notes)');
+        return;
+      }
+      if (positionals[0] === 'delete') {
+        const id = positionals[1];
+        if (!id) { console.error('note delete requires <id>'); process.exit(2); }
+        const full = ledger.listNotes().find(n => n.id === id || n.id.startsWith(id))?.id;
+        if (!full) { console.error(`unknown noteId: ${id}`); process.exit(1); }
+        if (!ledger.deleteNote(full)) { console.error(`unknown noteId: ${id}`); process.exit(1); }
+        await store.save(ledger);
+        console.log('deleted');
+        return;
+      }
       if (positionals[0] === 'add') {
         if (!values.title) { console.error('note add requires --title'); process.exit(2); }
         const note = ledger.addNote(values.title, values.body ?? '');

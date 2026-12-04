@@ -72,7 +72,7 @@
     <div id="task-list"></div>
   </section>
   <section id="view-notes" class="hidden">
-    <div class="card"><div class="row"><input id="new-note" placeholder="New note title" style="flex:1"><button class="btn" id="add-note">Add note</button></div></div>
+    <div class="card"><div class="row"><input id="new-note" placeholder="New note title" style="flex:1"><input id="new-note-body" placeholder="body (optional)" style="flex:2"><button class="btn" id="add-note">Add note</button></div></div>
     <div id="note-list"></div>
   </section>
 </main>
@@ -144,7 +144,7 @@ async function loadNotes() {
     <div class="card">
       <div class="row"><input class="note-title" data-id="${n.id}" value="${esc(n.title)}" style="flex:1;font-weight:600"></div>
       <textarea class="note-body" data-id="${n.id}" style="margin-top:6px">${esc(n.body)}</textarea>
-      <div class="row" style="margin-top:6px"><button class="btn small" data-act="save-note" data-id="${n.id}">Save</button><span class="muted">${n.tabs.length} tab${n.tabs.length === 1 ? '' : 's'}</span></div>
+      <div class="row" style="margin-top:6px"><button class="btn small" data-act="save-note" data-id="${n.id}">Save</button><button class="btn small" data-act="delete-note" data-id="${n.id}">Delete</button><span class="muted">${n.tabs.length} tab${n.tabs.length === 1 ? '' : 's'}</span></div>
       <div style="margin-top:6px">${n.tabs.map(x => `<div><a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.title)}</a></div>`).join('')}</div>
     </div>`).join('') : '<div class="muted">No notes.</div>';
 }
@@ -186,8 +186,9 @@ $('#add-task').addEventListener('click', async () => {
 });
 $('#add-note').addEventListener('click', async () => {
   const title = $('#new-note').value.trim(); if (!title) return;
-  await api('/api/notes', { method: 'POST', headers: {'content-type':'application/json'}, body: JSON.stringify({ title }) });
-  $('#new-note').value = ''; loadNotes();
+  const body = $('#new-note-body').value;
+  await api('/api/notes', { method: 'POST', headers: {'content-type':'application/json'}, body: JSON.stringify({ title, body }) });
+  $('#new-note').value = ''; $('#new-note-body').value = ''; loadNotes();
 });
 $('#export-btn').addEventListener('click', () => {
   const fmt = $('#export-format').value;
@@ -218,6 +219,9 @@ document.addEventListener('click', async e => {
     const status = el.dataset.status === 'done' ? 'open' : 'done';
     await api(`/api/tasks/${id}`, { method: 'PATCH', headers: {'content-type':'application/json'}, body: JSON.stringify({ status }) });
     loadTasks();
+  } else if (act === 'delete-note') {
+    if (!confirm('Delete this note? Linked tabs will be unlinked.')) return;
+    await fetch(`/api/notes/${id}`, { method: 'DELETE' }); loadNotes();
   } else if (act === 'save-note') {
     const title = document.querySelector(`.note-title[data-id="${id}"]`).value;
     const body = document.querySelector(`.note-body[data-id="${id}"]`).value;
