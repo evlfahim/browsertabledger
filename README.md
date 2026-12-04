@@ -38,8 +38,9 @@ npm run typecheck    # typecheck without emitting
 The CLI is exposed as `btl` after build (or via `npm run cli -- <args>` during development).
 
 ```sh
-# Add a tab (provenance: opened-at, source, session)
-btl add-tab --url https://example.com --title "Example" --source cli --session work --opened-at 2026-12-05T03:00:00Z --tags docs,web
+# Add a tab (provenance: opened-at, source, session, favicon)
+# --favicon <url> stores the tab's favicon URL (optional)
+btl add-tab --url https://example.com --title "Example" --favicon https://example.com/favicon.ico --source cli --session work --opened-at 2026-12-05T03:00:00Z --tags docs,web
 
 # List / search / filter
 btl list --search example --tag docs --from 2026-12-01 --to 2026-12-31

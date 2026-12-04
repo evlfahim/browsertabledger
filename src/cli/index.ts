@@ -8,7 +8,7 @@ function usage(): never {
   console.error(`Usage: btl <command> [options]
 
 Commands:
-  add-tab --url <url> --title <title> [--tags a,b] [--source s] [--session s] [--opened-at iso] [--task <id>] [--note <id>]
+  add-tab --url <url> --title <title> [--favicon <url>] [--tags a,b] [--source s] [--session s] [--opened-at iso] [--task <id>] [--note <id>]
   list [--url q] [--title q] [--tag t] [--task <id>] [--note <id>] [--source s] [--session s] [--from iso] [--to iso] [--search q]
   link <tabId> --task <taskId> | --note <noteId> | --unlink-task | --unlink-note
   task add --title <title>
@@ -58,7 +58,7 @@ async function main() {
     args: rest,
     allowPositionals: true,
     options: {
-      url: { type: 'string' }, title: { type: 'string' }, tags: { type: 'string' },
+      url: { type: 'string' }, title: { type: 'string' }, favicon: { type: 'string' }, tags: { type: 'string' },
       source: { type: 'string' }, session: { type: 'string' }, task: { type: 'string' }, 'opened-at': { type: 'string' },
       note: { type: 'string' }, body: { type: 'string' }, format: { type: 'string' },
       out: { type: 'string' }, 'exported-at': { type: 'string' }, search: { type: 'string' }, from: { type: 'string' },
@@ -71,7 +71,7 @@ async function main() {
     case 'add-tab': {
       if (!values.url || !values.title) { console.error('add-tab requires --url and --title'); process.exit(2); }
       const tab = ledger.addTab({
-        url: values.url, title: values.title,
+        url: values.url, title: values.title, favicon: values.favicon,
         tags: values.tags ? values.tags.split(',').map(s => s.trim()).filter(Boolean) : undefined,
         source: values.source, session: values.session,
         openedAt: values['opened-at'],

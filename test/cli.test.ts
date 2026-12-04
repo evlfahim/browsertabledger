@@ -98,3 +98,11 @@ describe('task list empty-state distinction', () => {
     expect(stdout).not.toContain('(no done tasks)');
   });
 });
+
+describe('CLI favicon', () => {
+  it('add-tab --favicon stores the favicon URL', async () => {
+    const { stdout } = await cli('add-tab', '--url', 'https://example.com', '--title', 'Example', '--favicon', 'https://example.com/favicon.ico');
+    const tab = JSON.parse(stdout);
+    expect(tab.favicon).toBe('https://example.com/favicon.ico');
+  });
+});

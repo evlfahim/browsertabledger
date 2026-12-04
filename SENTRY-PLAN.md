@@ -40,4 +40,4 @@ Core logic lives in a framework-agnostic TypeScript package (ledger.ts: capture/
 - [x] 11. Make link/list/export resolve id prefixes consistently (like note delete) for tabs, tasks, and notes
 - [x] 12. Distinguish 'no tasks' from 'no done tasks' in task list output and surface JSON parse errors distinctly in POST /api/tabs
 - [x] 13. Validate status values on PATCH /api/tasks and document the CSV tag separator (';') in the README
-- [ ] 14. Add a --favicon flag to CLI add-tab and document it
+- [x] 14. Add a --favicon flag to CLI add-tab and document it
