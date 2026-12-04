@@ -33,7 +33,7 @@ Core logic lives in a framework-agnostic TypeScript package (ledger.ts: capture/
 - [x] 4. Build CLI: add-tab, list, link, export (markdown/json/csv) commands with tests
 - [x] 5. Build local web dashboard (list, filter, link, export button) consuming the same core
 - [x] 6. Add provenance fields (opened_at, source, session) and verify entries round-trip
-- [ ] 7. Add one-click export endpoint/command with snapshot tests for markdown/json/csv
+- [x] 7. Add one-click export endpoint/command with snapshot tests for markdown/json/csv
 - [ ] 8. Add task view: list tasks with their linked tabs and progress
 - [ ] 9. Add note view: list notes with linked tabs and a note editor
 - [ ] 10. Write README with run instructions and plugin-wrapping guide (import core package, add browser extension adapter)
