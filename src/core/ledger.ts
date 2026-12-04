@@ -137,8 +137,14 @@ export class Ledger {
   updateTask(id: string, update: { title?: string; status?: 'open' | 'done' }): Task {
     const resolved = this.resolveTaskId(id);
     const t = this.tasks.get(resolved)!;
-    if (update.title !== undefined) t.title = update.title;
-    if (update.status !== undefined) t.status = update.status;
+    if (update.title !== undefined) {
+      if (typeof update.title !== 'string' || !update.title.trim()) throw new Error('title must be a non-empty string');
+      t.title = update.title;
+    }
+    if (update.status !== undefined) {
+      if (update.status !== 'open' && update.status !== 'done') throw new Error("status must be 'open' or 'done'");
+      t.status = update.status;
+    }
     t.updatedAt = new Date().toISOString();
     return { ...t };
   }

@@ -65,6 +65,8 @@ btl export --format csv --tag docs
 
 Global option: `--db <path>` (default `$BTL_DB` or `./ledger.json`).
 
+CSV export notes: tags are joined with `;` (semicolon) inside the `tags` column (e.g. `docs;work`). Fields containing commas, quotes or newlines are quoted per RFC 4180.
+
 ## Web dashboard
 
 ```sh

@@ -104,6 +104,12 @@ export function createApp(dbPath: string = DEFAULT_DB) {
       const taskMatch = path.match(/^\/api\/tasks\/([^/]+)$/);
       if (taskMatch && method === 'PATCH') {
         const body = await readBody(req);
+        if (body.status !== undefined && body.status !== 'open' && body.status !== 'done') {
+          return sendJSON(res, 400, { error: "status must be 'open' or 'done'" });
+        }
+        if (body.title !== undefined && (typeof body.title !== 'string' || !body.title.trim())) {
+          return sendJSON(res, 400, { error: 'title must be a non-empty string' });
+        }
         const task = ledger.updateTask(taskMatch[1], { title: body.title, status: body.status });
         await store.save(ledger);
         return sendJSON(res, 200, task);

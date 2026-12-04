@@ -75,3 +75,16 @@ describe('POST /api/tabs JSON parse errors', () => {
     expect(j.error).toMatch(/invalid JSON body/i);
   });
 });
+
+describe('PATCH /api/tasks validation', () => {
+  it('rejects invalid status with 400', async () => {
+    const task = await (await api('/api/tasks', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ title: 'T' }) })).json();
+    const res = await api(`/api/tasks/${task.id}`, { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ status: 'bogus' }) });
+    expect(res.status).toBe(400);
+    const body = await res.json();
+    expect(body.error).toMatch(/status/);
+    const ok = await api(`/api/tasks/${task.id}`, { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ status: 'done' }) });
+    expect(ok.status).toBe(200);
+    expect((await ok.json()).status).toBe('done');
+  });
+});
