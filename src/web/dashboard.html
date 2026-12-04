@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BrowserTabLedger</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, sans-serif; background: #0f1115; color: #e6e8ee; }
+  header { padding: 16px 24px; border-bottom: 1px solid #23262f; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+  h1 { font-size: 18px; margin: 0; }
+  nav { display: flex; gap: 8px; }
+  nav button { background: transparent; color: #aab; border: 1px solid #2a2e3a; padding: 6px 12px; border-radius: 6px; cursor: pointer; }
+  nav button.active { background: #2a2e3a; color: #fff; }
+  main { padding: 20px 24px; max-width: 1100px; margin: 0 auto; }
+  .card { background: #171a21; border: 1px solid #23262f; border-radius: 10px; padding: 14px; margin-bottom: 12px; }
+  input, select, textarea, button.btn { background: #0f1115; color: #e6e8ee; border: 1px solid #2a2e3a; border-radius: 6px; padding: 7px 9px; font: inherit; }
+  button.btn { cursor: pointer; background: #2a2e3a; }
+  button.btn:hover { background: #343947; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .muted { color: #8a8f9e; font-size: 12px; }
+  .tag { display: inline-block; background: #23262f; border-radius: 4px; padding: 1px 6px; margin-right: 4px; font-size: 11px; }
+  .tab-title { font-weight: 600; }
+  a { color: #7ab8ff; text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  .export-bar { display: flex; gap: 8px; align-items: center; margin-bottom: 16px; }
+  .hidden { display: none; }
+  .task-title { font-weight: 600; }
+  .done { text-decoration: line-through; color: #6a6f7e; }
+  textarea { width: 100%; min-height: 90px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>🗂️ BrowserTabLedger</h1>
+  <nav>
+    <button data-view="tabs" class="active">Tabs</button>
+    <button data-view="tasks">Tasks</button>
+    <button data-view="notes">Notes</button>
+  </nav>
+  <div style="margin-left:auto" class="export-bar">
+    <select id="export-format"><option value="markdown">Markdown</option><option value="json">JSON</option><option value="csv">CSV</option></select>
+    <button class="btn" id="export-btn">Export</button>
+  </div>
+</header>
+<main>
+  <section id="view-tabs">
+    <div class="card">
+      <div class="row">
+        <input id="search" placeholder="Search title/url/tag…" style="flex:1">
+        <input id="filter-tag" placeholder="tag" style="width:110px">
+        <input id="filter-source" placeholder="source" style="width:110px">
+        <button class="btn" id="refresh">Refresh</button>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <input id="new-url" placeholder="https://…" style="flex:1">
+        <input id="new-title" placeholder="Title" style="flex:1">
+        <input id="new-tags" placeholder="tags,comma" style="width:140px">
+        <button class="btn" id="add-tab">Add tab</button>
+      </div>
+    </div>
+    <div id="tab-list"></div>
+  </section>
+  <section id="view-tasks" class="hidden">
+    <div class="card"><div class="row"><input id="new-task" placeholder="New task title" style="flex:1"><button class="btn" id="add-task">Add task</button></div></div>
+    <div id="task-list"></div>
+  </section>
+  <section id="view-notes" class="hidden">
+    <div class="card"><div class="row"><input id="new-note" placeholder="New note title" style="flex:1"><button class="btn" id="add-note">Add note</button></div></div>
+    <div id="note-list"></div>
+  </section>
+</main>
+<script>
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+let currentView = 'tabs';
+
+async function api(path, opts) {
+  const r = await fetch(path, opts);
+  if (!r.ok) { const e = await r.json().catch(() => ({})); throw new Error(e.error || r.statusText); }
+  return r.json();
+}
+
+function esc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+async function loadTabs() {
+  const params = new URLSearchParams();
+  const search = $('#search').value.trim();
+  const tag = $('#filter-tag').value.trim();
+  const source = $('#filter-source').value.trim();
+  if (search) params.set('search', search);
+  else { if (tag) params.set('tag', tag); if (source) params.set('source', source); }
+  const { tabs } = await api('/api/tabs?' + params);
+  const tasks = (await api('/api/tasks')).tasks;
+  const notes = (await api('/api/notes')).notes;
+  $('#tab-list').innerHTML = tabs.length ? tabs.map(t => `
+    <div class="card">
+      <div class="row">
+        <span class="tab-title">${esc(t.title)}</span>
+        <span class="muted">${esc(t.openedAt)} · ${esc(t.source)}${t.session ? ' · ' + esc(t.session) : ''}</span>
+      </div>
+      <div><a href="${esc(t.url)}" target="_blank" rel="noopener">${esc(t.url)}</a></div>
+      <div style="margin-top:6px">${t.tags.map(x => `<span class="tag">#${esc(x)}</span>`).join('')}</div>
+      <div class="row" style="margin-top:8px">
+        <select data-tab="${t.id}" data-kind="task">
+          <option value="">${t.taskId ? 'task: ' + esc((tasks.find(x => x.id === t.taskId) || {}).title || t.taskId.slice(0,8)) : 'link task…'}</option>
+          ${tasks.map(x => `<option value="${x.id}" ${x.id === t.taskId ? 'selected' : ''}>${esc(x.title)}</option>`).join('')}
+        </select>
+        <select data-tab="${t.id}" data-kind="note">
+          <option value="">${t.noteId ? 'note: ' + esc((notes.find(x => x.id === t.noteId) || {}).title || t.noteId.slice(0,8)) : 'link note…'}</option>
+          ${notes.map(x => `<option value="${x.id}" ${x.id === t.noteId ? 'selected' : ''}>${esc(x.title)}</option>`).join('')}
+        </select>
+        <button class="btn small" data-act="unlink-task" data-tab="${t.id}">unlink task</button>
+        <button class="btn small" data-act="unlink-note" data-tab="${t.id}">unlink note</button>
+        <button class="btn small" data-act="del" data-tab="${t.id}">delete</button>
+      </div>
+    </div>`).join('') : '<div class="muted">No tabs.</div>';
+}
+
+async function loadTasks() {
+  const { tasks } = await api('/api/tasks');
+  $('#task-list').innerHTML = tasks.length ? tasks.map(t => `
+    <div class="card">
+      <div class="row">
+        <span class="task-title ${t.status === 'done' ? 'done' : ''}">${esc(t.title)}</span>
+        <button class="btn small" data-act="toggle-task" data-id="${t.id}" data-status="${t.status}">${t.status === 'done' ? 'reopen' : 'done'}</button>
+        <span class="muted">${t.tabs.length} tab${t.tabs.length === 1 ? '' : 's'}</span>
+      </div>
+      <div style="margin-top:6px">${t.tabs.map(x => `<div><a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.title)}</a> <span class="muted">${esc(x.source)}</span></div>`).join('') || '<span class="muted">no tabs linked</span>'}</div>
+    </div>`).join('') : '<div class="muted">No tasks.</div>';
+}
+
+async function loadNotes() {
+  const { notes } = await api('/api/notes');
+  $('#note-list').innerHTML = notes.length ? notes.map(n => `
+    <div class="card">
+      <div class="row"><input class="note-title" data-id="${n.id}" value="${esc(n.title)}" style="flex:1;font-weight:600"></div>
+      <textarea class="note-body" data-id="${n.id}" style="margin-top:6px">${esc(n.body)}</textarea>
+      <div class="row" style="margin-top:6px"><button class="btn small" data-act="save-note" data-id="${n.id}">Save</button><span class="muted">${n.tabs.length} tab${n.tabs.length === 1 ? '' : 's'}</span></div>
+      <div style="margin-top:6px">${n.tabs.map(x => `<div><a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.title)}</a></div>`).join('')}</div>
+    </div>`).join('') : '<div class="muted">No notes.</div>';
+}
+
+async function refresh() {
+  if (currentView === 'tabs') await loadTabs();
+  else if (currentView === 'tasks') await loadTasks();
+  else await loadNotes();
+}
+
+$$('nav button').forEach(b => b.addEventListener('click', () => {
+  $$('nav button').forEach(x => x.classList.remove('active'));
+  b.classList.add('active');
+  currentView = b.dataset.view;
+  $$('main section').forEach(s => s.classList.add('hidden'));
+  $('#view-' + currentView).classList.remove('hidden');
+  refresh();
+}));
+
+$('#refresh').addEventListener('click', refresh);
+$('#search').addEventListener('input', () => { clearTimeout(window._t); window._t = setTimeout(loadTabs, 250); });
+$('#filter-tag').addEventListener('change', loadTabs);
+$('#filter-source').addEventListener('change', loadTabs);
+$('#add-tab').addEventListener('click', async () => {
+  const url = $('#new-url').value.trim(), title = $('#new-title').value.trim();
+  if (!url || !title) return alert('url and title required');
+  await api('/api/tabs', { method: 'POST', headers: {'content-type':'application/json'}, body: JSON.stringify({ url, title, tags: $('#new-tags').value }) });
+  $('#new-url').value = $('#new-title').value = $('#new-tags').value = '';
+  loadTabs();
+});
+$('#add-task').addEventListener('click', async () => {
+  const title = $('#new-task').value.trim(); if (!title) return;
+  await api('/api/tasks', { method: 'POST', headers: {'content-type':'application/json'}, body: JSON.stringify({ title }) });
+  $('#new-task').value = ''; loadTasks();
+});
+$('#add-note').addEventListener('click', async () => {
+  const title = $('#new-note').value.trim(); if (!title) return;
+  await api('/api/notes', { method: 'POST', headers: {'content-type':'application/json'}, body: JSON.stringify({ title }) });
+  $('#new-note').value = ''; loadNotes();
+});
+$('#export-btn').addEventListener('click', () => {
+  const fmt = $('#export-format').value;
+  const params = new URLSearchParams({ format: fmt });
+  const tag = $('#filter-tag').value.trim(); if (tag) params.set('tag', tag);
+  window.location.href = '/api/export?' + params;
+});
+
+document.addEventListener('change', async e => {
+  const el = e.target;
+  if (el.matches('select[data-kind="task"]')) {
+    const v = el.value;
+    await api(`/api/tabs/${el.dataset.tab}/link`, { method: 'POST', headers: {'content-type':'application/json'}, body: JSON.stringify(v ? { taskId: v } : { unlinkTask: true }) });
+    loadTabs();
+  } else if (el.matches('select[data-kind="note"]')) {
+    const v = el.value;
+    await api(`/api/tabs/${el.dataset.tab}/link`, { method: 'POST', headers: {'content-type':'application/json'}, body: JSON.stringify(v ? { noteId: v } : { unlinkNote: true }) });
+    loadTabs();
+  }
+});
+document.addEventListener('click', async e => {
+  const el = e.target.closest('button[data-act]'); if (!el) return;
+  const act = el.dataset.act, id = el.dataset.tab || el.dataset.id;
+  if (act === 'del') { await fetch(`/api/tabs/${id}`, { method: 'DELETE' }); loadTabs(); }
+  else if (act === 'unlink-task') { await api(`/api/tabs/${id}/link`, { method: 'POST', headers: {'content-type':'application/json'}, body: JSON.stringify({ unlinkTask: true }) }); loadTabs(); }
+  else if (act === 'unlink-note') { await api(`/api/tabs/${id}/link`, { method: 'POST', headers: {'content-type':'application/json'}, body: JSON.stringify({ unlinkNote: true }) }); loadTabs(); }
+  else if (act === 'toggle-task') {
+    const status = el.dataset.status === 'done' ? 'open' : 'done';
+    await api(`/api/tasks/${id}`, { method: 'PATCH', headers: {'content-type':'application/json'}, body: JSON.stringify({ status }) });
+    loadTasks();
+  } else if (act === 'save-note') {
+    const title = document.querySelector(`.note-title[data-id="${id}"]`).value;
+    const body = document.querySelector(`.note-body[data-id="${id}"]`).value;
+    await api(`/api/notes/${id}`, { method: 'PATCH', headers: {'content-type':'application/json'}, body: JSON.stringify({ title, body }) });
+    loadNotes();
+  }
+});
+
+refresh();
+</script>
+</body>
+</html>
