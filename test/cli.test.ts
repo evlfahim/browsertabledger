@@ -85,3 +85,16 @@ describe('CLI', () => {
     expect(content).toContain('https://a.example');
   });
 });
+
+describe('task list empty-state distinction', () => {
+  it('prints "(no done tasks)" when tasks exist but none done', async () => {
+    await cli('task', 'add', '--title', 'Open one');
+    const { stdout } = await cli('task', 'list', '--status', 'done');
+    expect(stdout).toContain('(no done tasks)');
+  });
+  it('prints "(no tasks)" when no tasks exist', async () => {
+    const { stdout } = await cli('task', 'list', '--status', 'done');
+    expect(stdout).toContain('(no tasks)');
+    expect(stdout).not.toContain('(no done tasks)');
+  });
+});

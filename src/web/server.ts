@@ -24,7 +24,7 @@ async function readBody(req: IncomingMessage): Promise<any> {
   for await (const c of req) chunks.push(c as Buffer);
   const raw = Buffer.concat(chunks).toString('utf8');
   if (!raw.trim()) return {};
-  try { return JSON.parse(raw); } catch { return {}; }
+  try { return JSON.parse(raw); } catch (e: any) { throw new Error(`invalid JSON body: ${e?.message ?? 'parse error'}`); }
 }
 
 function sendJSON(res: ServerResponse, status: number, data: unknown) {

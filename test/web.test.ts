@@ -66,3 +66,12 @@ describe('web dashboard API', () => {
     expect(updated.body).toBe('world');
   });
 });
+
+describe('POST /api/tabs JSON parse errors', () => {
+  it('returns 400 with invalid JSON message for malformed body', async () => {
+    const r = await api('/api/tabs', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{not json' });
+    expect(r.status).toBe(400);
+    const j = await r.json();
+    expect(j.error).toMatch(/invalid JSON body/i);
+  });
+});

@@ -110,7 +110,11 @@ async function main() {
           console.log(`${t.status === 'done' ? '[x]' : '[ ]'} ${t.title}  (${t.tabs.length} tab${t.tabs.length === 1 ? '' : 's'}, ${t.progress.percent}%)`);
           for (const tab of t.tabs) console.log(`      - ${tab.title} <${tab.url}>`);
         }
-        if (tasks.length === 0) console.log('(no tasks)');
+        if (tasks.length === 0) {
+          const total = ledger.tasksWithTabs().length;
+          if (status && status !== 'all' && total > 0) console.log(`(no ${status} tasks)`);
+          else console.log('(no tasks)');
+        }
         return;
       }
       if (positionals[0] === 'add') {
