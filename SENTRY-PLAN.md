@@ -27,7 +27,7 @@ TypeScript + Node (CLI + local web dashboard, SQLite via better-sqlite3 or plain
 Core logic lives in a framework-agnostic TypeScript package (ledger.ts: capture/link/export) with a thin CLI and web UI on top; a browser extension can import the same package and use chrome.tabs to feed entries into the ledger.
 
 ## Steps
-- [ ] 1. Scaffold project: npm init, TypeScript, vitest, and a src/core + src/cli + src/web layout
+- [x] 1. Scaffold project: npm init, TypeScript, vitest, and a src/core + src/cli + src/web layout
 - [ ] 2. Implement ledger core (types, add/update/list/search tabs, link/unlink to tasks and notes) with unit tests
 - [ ] 3. Add local storage layer (SQLite or JSON file) with persistence tests
 - [ ] 4. Build CLI: add-tab, list, link, export (markdown/json/csv) commands with tests
