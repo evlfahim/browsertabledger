@@ -6,6 +6,18 @@ export class Ledger {
   private tasks = new Map<string, Task>();
   private notes = new Map<string, Note>();
 
+  private resolve<T>(map: Map<string, T>, id: string, kind: string): string {
+    if (map.has(id)) return id;
+    const matches = [...map.keys()].filter(k => k.startsWith(id));
+    if (matches.length === 1) return matches[0];
+    if (matches.length > 1) throw new Error(`ambiguous ${kind} prefix: ${id} (${matches.length} matches)`);
+    throw new Error(`unknown ${kind}: ${id}`);
+  }
+
+  resolveTabId(id: string): string { return this.resolve(this.tabs, id, 'tabId'); }
+  resolveTaskId(id: string): string { return this.resolve(this.tasks, id, 'taskId'); }
+  resolveNoteId(id: string): string { return this.resolve(this.notes, id, 'noteId'); }
+
   // ---- tabs ----
   addTab(input: NewTabInput): TabEntry {
     if (!input.url || !input.title) throw new Error('url and title are required');
@@ -24,30 +36,30 @@ export class Ledger {
       createdAt: now,
       updatedAt: now,
     };
-    if (tab.taskId && !this.tasks.has(tab.taskId)) throw new Error(`unknown taskId: ${tab.taskId}`);
-    if (tab.noteId && !this.notes.has(tab.noteId)) throw new Error(`unknown noteId: ${tab.noteId}`);
+    if (tab.taskId) tab.taskId = this.resolveTaskId(tab.taskId);
+    if (tab.noteId) tab.noteId = this.resolveNoteId(tab.noteId);
     this.tabs.set(tab.id, tab);
     return { ...tab, tags: [...tab.tags] };
   }
 
   getTab(id: string): TabEntry | undefined {
-    const t = this.tabs.get(id);
+    let resolved: string;
+    try { resolved = this.resolveTabId(id); } catch { return undefined; }
+    const t = this.tabs.get(resolved);
     return t ? { ...t, tags: [...t.tags] } : undefined;
   }
 
   updateTab(id: string, update: TabUpdate): TabEntry {
-    const t = this.tabs.get(id);
-    if (!t) throw new Error(`unknown tabId: ${id}`);
+    const resolved = this.resolveTabId(id);
+    const t = this.tabs.get(resolved)!;
     if (update.title !== undefined) t.title = update.title;
     if (update.favicon !== undefined) t.favicon = update.favicon;
     if (update.tags !== undefined) t.tags = [...update.tags];
     if (update.taskId !== undefined) {
-      if (update.taskId !== null && !this.tasks.has(update.taskId)) throw new Error(`unknown taskId: ${update.taskId}`);
-      t.taskId = update.taskId ?? undefined;
+      t.taskId = update.taskId === null ? undefined : this.resolveTaskId(update.taskId);
     }
     if (update.noteId !== undefined) {
-      if (update.noteId !== null && !this.notes.has(update.noteId)) throw new Error(`unknown noteId: ${update.noteId}`);
-      t.noteId = update.noteId ?? undefined;
+      t.noteId = update.noteId === null ? undefined : this.resolveNoteId(update.noteId);
     }
     if (update.session !== undefined) t.session = update.session;
     t.updatedAt = new Date().toISOString();
@@ -55,11 +67,13 @@ export class Ledger {
   }
 
   deleteTab(id: string): boolean {
-    return this.tabs.delete(id);
+    try { return this.tabs.delete(this.resolveTabId(id)); } catch { return false; }
   }
 
   listTabs(query: TabQuery = {}): TabEntry[] {
-    const q = query;
+    const q = { ...query };
+    if (q.taskId) q.taskId = this.resolveTaskId(q.taskId);
+    if (q.noteId) q.noteId = this.resolveNoteId(q.noteId);
     const out: TabEntry[] = [];
     for (const t of this.tabs.values()) {
       if (q.url && !t.url.toLowerCase().includes(q.url.toLowerCase())) continue;
@@ -85,8 +99,7 @@ export class Ledger {
   }
 
   linkTabToTask(tabId: string, taskId: string): TabEntry {
-    if (!this.tasks.has(taskId)) throw new Error(`unknown taskId: ${taskId}`);
-    return this.updateTab(tabId, { taskId });
+    return this.updateTab(tabId, { taskId: this.resolveTaskId(taskId) });
   }
 
   unlinkTabFromTask(tabId: string): TabEntry {
@@ -94,8 +107,7 @@ export class Ledger {
   }
 
   linkTabToNote(tabId: string, noteId: string): TabEntry {
-    if (!this.notes.has(noteId)) throw new Error(`unknown noteId: ${noteId}`);
-    return this.updateTab(tabId, { noteId });
+    return this.updateTab(tabId, { noteId: this.resolveNoteId(noteId) });
   }
 
   unlinkTabFromNote(tabId: string): TabEntry {
@@ -112,7 +124,9 @@ export class Ledger {
   }
 
   getTask(id: string): Task | undefined {
-    const t = this.tasks.get(id);
+    let resolved: string;
+    try { resolved = this.resolveTaskId(id); } catch { return undefined; }
+    const t = this.tasks.get(resolved);
     return t ? { ...t } : undefined;
   }
 
@@ -121,8 +135,8 @@ export class Ledger {
   }
 
   updateTask(id: string, update: { title?: string; status?: 'open' | 'done' }): Task {
-    const t = this.tasks.get(id);
-    if (!t) throw new Error(`unknown taskId: ${id}`);
+    const resolved = this.resolveTaskId(id);
+    const t = this.tasks.get(resolved)!;
     if (update.title !== undefined) t.title = update.title;
     if (update.status !== undefined) t.status = update.status;
     t.updatedAt = new Date().toISOString();
@@ -137,12 +151,12 @@ export class Ledger {
   }
 
   taskProgress(taskId: string): TaskProgress {
-    const task = this.tasks.get(taskId);
-    if (!task) throw new Error(`unknown taskId: ${taskId}`);
-    const tabs = this.listTabs({ taskId });
+    const resolved = this.resolveTaskId(taskId);
+    const task = this.tasks.get(resolved)!;
+    const tabs = this.listTabs({ taskId: resolved });
     const done = task.status === 'done';
     return {
-      taskId,
+      taskId: resolved,
       linked: tabs.length,
       done,
       percent: done ? 100 : tabs.length ? 50 : 0,
@@ -159,7 +173,9 @@ export class Ledger {
   }
 
   getNote(id: string): Note | undefined {
-    const n = this.notes.get(id);
+    let resolved: string;
+    try { resolved = this.resolveNoteId(id); } catch { return undefined; }
+    const n = this.notes.get(resolved);
     return n ? { ...n } : undefined;
   }
 
@@ -168,8 +184,8 @@ export class Ledger {
   }
 
   updateNote(id: string, update: { title?: string; body?: string }): Note {
-    const n = this.notes.get(id);
-    if (!n) throw new Error(`unknown noteId: ${id}`);
+    const resolved = this.resolveNoteId(id);
+    const n = this.notes.get(resolved)!;
     if (update.title !== undefined) n.title = update.title;
     if (update.body !== undefined) n.body = update.body;
     n.updatedAt = new Date().toISOString();
@@ -177,11 +193,13 @@ export class Ledger {
   }
 
   deleteNote(id: string): boolean {
-    const n = this.notes.get(id);
+    let resolved: string;
+    try { resolved = this.resolveNoteId(id); } catch { return false; }
+    const n = this.notes.get(resolved);
     if (!n) return false;
-    this.notes.delete(id);
+    this.notes.delete(resolved);
     for (const t of this.tabs.values()) {
-      if (t.noteId === id) { t.noteId = undefined; t.updatedAt = new Date().toISOString(); }
+      if (t.noteId === resolved) { t.noteId = undefined; t.updatedAt = new Date().toISOString(); }
     }
     return true;
   }
