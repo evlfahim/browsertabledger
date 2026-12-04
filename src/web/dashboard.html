@@ -28,6 +28,8 @@
   .hidden { display: none; }
   .task-title { font-weight: 600; }
   .done { text-decoration: line-through; color: #6a6f7e; }
+.progress { display:inline-block; width:90px; height:8px; background:#e5e7eb; border-radius:4px; overflow:hidden; vertical-align:middle; }
+.progress-fill { display:block; height:100%; background:#2563eb; }
   textarea { width: 100%; min-height: 90px; }
 </style>
 </head>
@@ -129,6 +131,8 @@ async function loadTasks() {
         <span class="task-title ${t.status === 'done' ? 'done' : ''}">${esc(t.title)}</span>
         <button class="btn small" data-act="toggle-task" data-id="${t.id}" data-status="${t.status}">${t.status === 'done' ? 'reopen' : 'done'}</button>
         <span class="muted">${t.tabs.length} tab${t.tabs.length === 1 ? '' : 's'}</span>
+        <span class="progress" title="${t.progress.percent}%"><span class="progress-fill" style="width:${t.progress.percent}%"></span></span>
+        <span class="muted">${t.progress.percent}%</span>
       </div>
       <div style="margin-top:6px">${t.tabs.map(x => `<div><a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.title)}</a> <span class="muted">${esc(x.source)}</span></div>`).join('') || '<span class="muted">no tabs linked</span>'}</div>
     </div>`).join('') : '<div class="muted">No tasks.</div>';

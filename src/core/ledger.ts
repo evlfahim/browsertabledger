@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import type { NewTabInput, Note, TabEntry, TabQuery, TabUpdate, Task } from './types.js';
+import type { NewTabInput, Note, TabEntry, TabQuery, TabUpdate, Task, TaskProgress } from './types.js';
 
 export class Ledger {
   private tabs = new Map<string, TabEntry>();
@@ -129,11 +129,24 @@ export class Ledger {
     return { ...t };
   }
 
-  tasksWithTabs(): Array<Task & { tabs: TabEntry[]; done: boolean }> {
+  tasksWithTabs(): Array<Task & { tabs: TabEntry[]; done: boolean; progress: TaskProgress }> {
     return this.listTasks().map(task => {
       const tabs = this.listTabs({ taskId: task.id });
-      return { ...task, tabs, done: task.status === 'done' };
+      return { ...task, tabs, done: task.status === 'done', progress: this.taskProgress(task.id) };
     });
+  }
+
+  taskProgress(taskId: string): TaskProgress {
+    const task = this.tasks.get(taskId);
+    if (!task) throw new Error(`unknown taskId: ${taskId}`);
+    const tabs = this.listTabs({ taskId });
+    const done = task.status === 'done';
+    return {
+      taskId,
+      linked: tabs.length,
+      done,
+      percent: done ? 100 : tabs.length ? 50 : 0,
+    };
   }
 
   // ---- notes ----

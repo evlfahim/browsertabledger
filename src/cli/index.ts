@@ -12,6 +12,7 @@ Commands:
   list [--url q] [--title q] [--tag t] [--task <id>] [--note <id>] [--source s] [--session s] [--from iso] [--to iso] [--search q]
   link <tabId> --task <taskId> | --note <noteId> | --unlink-task | --unlink-note
   task add --title <title>
+  task list [--status open|done|all]
   note add --title <title> [--body <body>]
   export --format markdown|json|csv [--out <file>] [--exported-at iso] [--url q] [--tag t] [--task <id>] [--note <id>]
 
@@ -60,7 +61,7 @@ async function main() {
       note: { type: 'string' }, body: { type: 'string' }, format: { type: 'string' },
       out: { type: 'string' }, 'exported-at': { type: 'string' }, search: { type: 'string' }, from: { type: 'string' },
       to: { type: 'string' }, tag: { type: 'string' }, unlinkTask: { type: 'boolean', short: 'u' },
-      unlinkNote: { type: 'boolean' },
+      unlinkNote: { type: 'boolean' }, status: { type: 'string' },
     },
   });
 
@@ -99,6 +100,17 @@ async function main() {
       return;
     }
     case 'task': {
+      if (positionals[0] === 'list') {
+        const status = values.status;
+        let tasks = ledger.tasksWithTabs();
+        if (status && status !== 'all') tasks = tasks.filter(t => t.status === status);
+        for (const t of tasks) {
+          console.log(`${t.status === 'done' ? '[x]' : '[ ]'} ${t.title}  (${t.tabs.length} tab${t.tabs.length === 1 ? '' : 's'}, ${t.progress.percent}%)`);
+          for (const tab of t.tabs) console.log(`      - ${tab.title} <${tab.url}>`);
+        }
+        if (tasks.length === 0) console.log('(no tasks)');
+        return;
+      }
       if (positionals[0] === 'add') {
         if (!values.title) { console.error('task add requires --title'); process.exit(2); }
         const task = ledger.addTask(values.title);

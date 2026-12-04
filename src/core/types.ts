@@ -61,3 +61,10 @@ export interface TabQuery {
   from?: string; // ISO date
   to?: string;
 }
+
+export interface TaskProgress {
+  taskId: string;
+  linked: number;
+  done: boolean;
+  percent: number;
+}
