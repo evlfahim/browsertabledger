@@ -166,4 +166,30 @@ export class Ledger {
   notesWithTabs(): Array<Note & { tabs: TabEntry[] }> {
     return this.listNotes().map(note => ({ ...note, tabs: this.listTabs({ noteId: note.id }) }));
   }
+
+  // ---- serialization ----
+  toJSON(): LedgerState {
+    return {
+      version: 1,
+      tabs: [...this.tabs.values()].map(t => ({ ...t, tags: [...t.tags] })),
+      tasks: [...this.tasks.values()].map(t => ({ ...t })),
+      notes: [...this.notes.values()].map(n => ({ ...n })),
+    };
+  }
+
+  static fromJSON(state: LedgerState): Ledger {
+    if (!state || state.version !== 1) throw new Error('unsupported ledger state version');
+    const ledger = new Ledger();
+    for (const t of state.tasks ?? []) ledger.tasks.set(t.id, { ...t });
+    for (const n of state.notes ?? []) ledger.notes.set(n.id, { ...n });
+    for (const t of state.tabs ?? []) ledger.tabs.set(t.id, { ...t, tags: [...(t.tags ?? [])] });
+    return ledger;
+  }
+}
+
+export interface LedgerState {
+  version: 1;
+  tabs: TabEntry[];
+  tasks: Task[];
+  notes: Note[];
 }
